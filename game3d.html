@@ -1,12 +1,59 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AS LORD 3D GAME</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-body{margin:0;background:#000;color:white;font-family:Arial;text-align:center;overflow:hidden}
-#info{position:fixed;top:0;width:100%;background:rgba(0,0,0,0.7);padding:10px;font-size:18px;z-index:10}
-#btn{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);padding:15px 30px;font-size:20px;background:#ffcc00;border:none;border-radius:10px;font-weight:bold;z-index:10}
-#controls{position:fixed;bottom:10px;width:100%;display:flex;justify-content:center;gap:10px;z-index:10}
-.pad{width:60px;height:60px;background:#333
+body{margin:0;background:#000;color:white;font-family:Arial;text-align:center}
+#info{background:#111;padding:10px;font-size:18px}
+canvas{width:100%;height:65vh;background:linear-gradient(#87ceeb, #2e8b57);display:block}
+#btn{padding:15px 30px;font-size:20px;background:#ffcc00;border:none;border-radius:10px;font-weight:bold;margin:10px}
+.pad{width:60px;height:60px;background:#333;border-radius:50%;font-size:25px;color:white;border:2px solid white}
+#controls{display:flex;justify-content:center;gap:10px}
+</style>
+</head>
+<body>
+<div id="info">🔥 AS LORD 3D 🔫 | ❤️ <span id="hp">100</span> | 🏆 <span id="score">0</span> | 👾 <span id="kill">0</span></div>
+<canvas id="game" width="400" height="500"></canvas>
+<br><button id="btn" onclick="startGame()">▶️ START 3D GAME</button>
+<div id="controls">
+<button class="pad" ontouchstart="move='left'" ontouchend="move=''">⬅️</button>
+<button class="pad" ontouchstart="move='up'" ontouchend="move=''">⬆️</button>
+<button class="pad" ontouchstart="move='down'" ontouchend="move=''">⬇️</button>
+<button class="pad" ontouchstart="move='right'" ontouchend="move=''">➡️</button>
+<button class="pad" style="background:red" onclick="shoot()">🔫</button>
+</div>
+<script>
+let c=document.getElementById("game"),ctx=c.getContext("2d");
+let px=200,py=400,move='',playing=false,score=0,kills=0,hp=100;
+let enemies=[],bullets=[],buildings=[];
+for(let i=0;i<6;i++) buildings.push({x:Math.random()*350,y:Math.random()*200+50,w:60,h:80});
+function startGame(){playing=true;score=0;kills=0;hp=100;enemies=[];bullets=[];document.getElementById("btn").innerText="🔥 PLAYING...";spawn();loop();}
+function spawn(){if(!playing)return;enemies.push({x:Math.random()*340+30,y:150,scale:0.5});setTimeout(spawn,1000);}
+function shoot(){if(!playing)return;bullets.push({x:px,y:py-20});}
+function loop(){
+if(!playing)return;ctx.clearRect(0,0,400,500);
+// Sky + Road 3D effect
+ctx.fillStyle="#87ceeb";ctx.fillRect(0,0,400,200);
+ctx.fillStyle="#555";ctx.beginPath();ctx.moveTo(150,200);ctx.lineTo(250,200);ctx.lineTo(400,500);ctx.lineTo(0,500);ctx.fill();
+ctx.fillStyle="white";ctx.fillRect(195,200,10,300);
+// Buildings 3D
+buildings.forEach(b=>{ctx.fillStyle="#999";ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle="#666";ctx.fillRect(b.x+10,b.y+10,15,15);});
+// Player
+if(move=='left'&&px>30)px-=6;if(move=='right'&&px<370)px+=6;if(move=='up'&&py>250)py-=6;if(move=='down'&&py<470)py+=6;
+ctx.fillStyle="yellow";ctx.fillRect(px-15,py-15,30,30);ctx.font="25px Arial";ctx.fillText("🦁",px-13,py+8);
+// Bullets
+for(let i=bullets.length-1;i>=0;i--){bullets[i].y-=12;ctx.fillStyle="red";ctx.fillRect(bullets[i].x-3,bullets[i].y,6,12);if(bullets[i].y<150)bullets.splice(i,1);}
+// Enemies - coming from far = small to big = 3D effect!
+for(let i=enemies.length-1;i>=0;i--){let e=enemies[i];e.y+=2;e.scale+=0.005;let s=20+e.scale*30;ctx.fillStyle="red";ctx.fillRect(e.x-s/2,e.y-s/2,s,s);ctx.font="20px Arial";ctx.fillText("👾",e.x-10,e.y+7);
+for(let j=bullets.length-1;j>=0;j--){if(Math.abs(bullets[j].x-e.x)<25&&Math.abs(bullets[j].y-e.y)<25){bullets.splice(j,1);enemies.splice(i,1);score+=100;kills++;break;}}
+if(e.y>480){enemies.splice(i,1);hp-=10;document.getElementById("hp").innerText=hp;if(hp<=0){playing=false;alert("💀 GAME OVER! Score:"+score+" Kills:"+kills);location.reload();}}
+}
+document.getElementById("score").innerText=score;document.getElementById("kill").innerText=kills;
+requestAnimationFrame(loop);
+}
+document.addEventListener("keydown",e=>{if(e.key=="ArrowLeft")move='left';if(e.key=="ArrowRight")move='right';if(e.key=="ArrowUp")move='up';if(e.key=="ArrowDown")move='down';if(e.key==" ")shoot();});
+document.addEventListener("keyup",()=>move='');
+</script>
+</body>
+</html>
